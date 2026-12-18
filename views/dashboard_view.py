@@ -3,6 +3,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
 from database.db import get_connection
+from views.theme import cores_tema
 
 
 class DashboardView(ctk.CTkFrame):
@@ -11,30 +12,36 @@ class DashboardView(ctk.CTkFrame):
         self.sessao = sessao
         self.navegar = navegar
         self.contexto = contexto or {}
+        paleta = cores_tema()
 
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", pady=(0, 14))
         ctk.CTkLabel(
-            header, text="Dashboard em Tempo Real", font=ctk.CTkFont(size=22, weight="bold")
+            header,
+            text="Dashboard em Tempo Real",
+            font=ctk.CTkFont(size=22, weight="bold"),
+            text_color=paleta["text_title"],
         ).pack(side="left")
 
         ctk.CTkButton(
             header,
             text="+ Nova Reserva",
-            fg_color="#F59E0B",
-            text_color="#111827",
+            fg_color=paleta["accent"],
+            hover_color=paleta["accent_hover"],
+            text_color=paleta["accent_text"],
             command=lambda: self.navegar("reservas"),
         ).pack(side="right", padx=(8, 0))
         ctk.CTkButton(
             header,
             text="Ver Mesas",
-            fg_color="#282E42",
+            fg_color=paleta["btn_secondary"],
+            hover_color=paleta["hover_nav"],
+            text_color=paleta["text_title"],
             command=lambda: self.navegar("mesas"),
         ).pack(side="right")
 
         metricas = self._carregar_metricas()
 
-        # KPI Cards
         cards_frame = ctk.CTkFrame(self, fg_color="transparent")
         cards_frame.pack(fill="x", pady=(0, 16))
         for i in range(4):
@@ -47,34 +54,36 @@ class DashboardView(ctk.CTkFrame):
             ("Reservas Hoje", str(metricas["reservas_hoje"]), "#A78BFA"),
         ]
         for idx, (titulo, valor, cor) in enumerate(kpis):
-            card = ctk.CTkFrame(cards_frame, fg_color="#1E2230", corner_radius=12)
+            card = ctk.CTkFrame(cards_frame, fg_color=paleta["bg_card"], corner_radius=12)
             card.grid(row=0, column=idx, sticky="ew", padx=6)
-            ctk.CTkLabel(card, text=titulo, text_color="#94A3B8", font=ctk.CTkFont(size=12)).pack(
-                anchor="w", padx=14, pady=(12, 2)
-            )
+            ctk.CTkLabel(
+                card, text=titulo, text_color=paleta["text_muted"], font=ctk.CTkFont(size=12)
+            ).pack(anchor="w", padx=14, pady=(12, 2))
             ctk.CTkLabel(card, text=valor, text_color=cor, font=ctk.CTkFont(size=22, weight="bold")).pack(
                 anchor="w", padx=14, pady=(0, 12)
             )
 
-        # Gráfico Matplotlib + Alertas
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True)
         body.grid_columnconfigure(0, weight=2)
         body.grid_columnconfigure(1, weight=1)
         body.grid_rowconfigure(0, weight=1)
 
-        grafico_card = ctk.CTkFrame(body, fg_color="#1E2230", corner_radius=12)
+        grafico_card = ctk.CTkFrame(body, fg_color=paleta["bg_card"], corner_radius=12)
         grafico_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-        self._desenhar_grafico(grafico_card, metricas["serie_dias"])
+        self._desenhar_grafico(grafico_card, metricas["serie_dias"], paleta)
 
-        alertas_card = ctk.CTkFrame(body, fg_color="#1E2230", corner_radius=12)
+        alertas_card = ctk.CTkFrame(body, fg_color=paleta["bg_card"], corner_radius=12)
         alertas_card.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
         ctk.CTkLabel(
-            alertas_card, text="Alertas de Stock Baixo", font=ctk.CTkFont(size=15, weight="bold")
+            alertas_card,
+            text="Alertas de Stock Baixo",
+            font=ctk.CTkFont(size=15, weight="bold"),
+            text_color=paleta["text_title"],
         ).pack(anchor="w", padx=14, pady=(14, 8))
 
         if not metricas["alertas_stock"]:
-            ctk.CTkLabel(alertas_card, text="Sem ruturas críticas.", text_color="#34D399").pack(
+            ctk.CTkLabel(alertas_card, text="Sem ruturas críticas.", text_color="#10B981").pack(
                 anchor="w", padx=14
             )
         else:
@@ -82,7 +91,7 @@ class DashboardView(ctk.CTkFrame):
                 ctk.CTkLabel(
                     alertas_card,
                     text=f"• {item['nome']}: {item['stock_atual']:.1f} {item['unidade']} (mín. {item['stock_minimo']:.1f})",
-                    text_color="#FBBF24",
+                    text_color="#D97706",
                     wraplength=240,
                     justify="left",
                 ).pack(anchor="w", padx=14, pady=3)
@@ -138,15 +147,15 @@ class DashboardView(ctk.CTkFrame):
             "serie_dias": serie,
         }
 
-    def _desenhar_grafico(self, parent, serie: list[tuple[str, float]]) -> None:
-        fig = Figure(figsize=(5, 3), dpi=100, facecolor="#1E2230")
+    def _desenhar_grafico(self, parent, serie: list[tuple[str, float]], paleta: dict[str, str]) -> None:
+        fig = Figure(figsize=(5, 3), dpi=100, facecolor=paleta["chart_bg"])
         ax = fig.add_subplot(111)
-        ax.set_facecolor("#1E2230")
+        ax.set_facecolor(paleta["chart_bg"])
         labels = [x[0] for x in serie]
         valores = [x[1] for x in serie]
-        ax.bar(labels, valores, color="#F59E0B", width=0.55)
-        ax.set_title("Faturação Recente (MT)", color="#F8FAFC", fontsize=11)
-        ax.tick_params(colors="#CBD5E1", labelsize=9)
+        ax.bar(labels, valores, color=paleta["accent"], width=0.55)
+        ax.set_title("Faturação Recente (MT)", color=paleta["text_title"], fontsize=11)
+        ax.tick_params(colors=paleta["chart_tick"], labelsize=9)
         for spine in ax.spines.values():
             spine.set_visible(False)
 
