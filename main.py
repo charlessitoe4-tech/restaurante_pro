@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from database.db import init_db
 from database.seed import seed
+from views.theme import guardar_tema, obter_tema_atual
 from views.login_view import LoginView
 from views.main_window import MainWindow
 
@@ -10,7 +11,7 @@ class RestauranteApp(ctk.CTk):
         super().__init__()
         self.title("Restaurante PRO — Gestão Desktop")
         self.geometry("1200x740")
-        ctk.set_appearance_mode("dark")
+        guardar_tema(obter_tema_atual())
 
         init_db()
         seed()
